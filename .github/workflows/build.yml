@@ -8,12 +8,12 @@ permissions:
 jobs:
   build-macos:
     name: Build on macOS (arm64)
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 150
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
       VERSION_NUM: v1.7.14-1321-20261229
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5.1.0
         with:
@@ -22,8 +22,9 @@ jobs:
       - name: Check toolchain and test wheel handling
         run: |
           test "$(uname -m)" = arm64
+          sudo xcode-select -s "$DEVELOPER_DIR"
           xcodebuild -version
-          test "$(xcrun --sdk macosx --show-sdk-version)" = 26.5
+          test "$(xcrun --sdk macosx --show-sdk-version)" = 26.2
           clang++ -std=c++20 -Iapps/desktop/src/gui/features/input -Ilibs/wire/include \
             apps/desktop/tests/macos_scroll_accumulator_test.cpp -o "$RUNNER_TEMP/wheel_test"
           "$RUNNER_TEMP/wheel_test"
@@ -35,7 +36,7 @@ jobs:
         uses: actions/cache@v5.1.0
         with:
           path: ~/.xmake/packages
-          key: arm64-26.6-1321-${{ hashFiles('deps/thirdparty/**', 'deps/submodules/minirtc/thirdparty/**', 'apps/desktop/xmake/options.lua') }}
+          key: arm64-26.3-1321-${{ hashFiles('deps/thirdparty/**', 'deps/submodules/minirtc/thirdparty/**', 'apps/desktop/xmake/options.lua') }}
       - name: Configure macOS build
         run: |
           xmake repo -u
@@ -47,7 +48,7 @@ jobs:
           bash apps/desktop/scripts/macos/pkg_arm64.sh "$VERSION_NUM"
           pkgutil --expand-full "crossdesk-macos-arm64-$VERSION_NUM.pkg" "$RUNNER_TEMP/pkg"
           app="$(find "$RUNNER_TEMP/pkg" -name CrossDesk.app -type d -print -quit)"
-          bash apps/desktop/scripts/macos/verify_app.sh "$app" arm64 26.5
+          bash apps/desktop/scripts/macos/verify_app.sh "$app" arm64 26.2
       - uses: actions/upload-artifact@v6.0.0
         with:
           name: crossdesk-macos-arm64-${{ env.VERSION_NUM }}
